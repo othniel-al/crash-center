@@ -154,11 +154,9 @@ fn disk_usage() -> (u8, u64) {
     );
     let used = blocks.saturating_sub(bfree) * frsize;
     let avail = bavail * frsize;
-    let pct = if used + avail == 0 {
-        0
-    } else {
-        (used * 100).div_ceil(used + avail)
-    };
+    let total = used + avail;
+    // pembulatan ke atas seperti `df`; total 0 → 0%
+    let pct = (used * 100 + total.saturating_sub(1)).checked_div(total).unwrap_or(0);
     (pct.min(100) as u8, avail)
 }
 
@@ -417,11 +415,7 @@ pub fn scan(state: &State) -> Report {
     let health = Health {
         disk_used_pct: disk_pct,
         disk_free_bytes: disk_free,
-        mem_used_pct: if mem_total == 0 {
-            0
-        } else {
-            (mem_used * 100 / mem_total) as u8
-        },
+        mem_used_pct: (mem_used * 100).checked_div(mem_total).unwrap_or(0) as u8,
         mem_used_bytes: mem_used,
         mem_total_bytes: mem_total,
         uptime_secs: uptime,
