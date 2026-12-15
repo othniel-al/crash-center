@@ -270,8 +270,7 @@ impl App {
             .cloned()
             .collect();
         let total = self.report.borrow().incidents.len();
-        self.list_sub
-            .set_text(&format!("{} incidents · last 30 days", total));
+        self.list_sub.set_text(&format!("{} incidents · last 30 days", total));
 
         self.building.set(true);
         clear(&self.list);
