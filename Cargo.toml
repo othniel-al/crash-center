@@ -1,0 +1,66 @@
+[package]
+name = "crash-center"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.76"
+description = "Pusat laporan crash untuk Ubuntu XFCE: ringkasan kesehatan sistem, riwayat crash, panduan penanganan, dan riwayat perbaikan"
+authors = ["Crash Center Contributors"]
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/USERNAME/crash-center"
+keywords = ["crash", "diagnostics", "ubuntu", "xfce", "gtk"]
+categories = ["command-line-utilities"]
+
+[lib]
+name = "crash_center"
+path = "src/lib.rs"
+
+[[bin]]
+name = "crash-center"
+path = "src/main.rs"
+
+[features]
+default = ["gui"]
+gui = ["dep:gtk", "dep:async-channel"]
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+gtk = { version = "0.18", optional = true }
+async-channel = { version = "2", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[package.metadata.deb]
+name = "crash-center"
+maintainer = "Crash Center Contributors <noreply@example.com>"
+copyright = "2026, Crash Center Contributors"
+license-file = ["LICENSE", "0"]
+section = "admin"
+priority = "optional"
+depends = "$auto, pkexec | policykit-1"
+recommends = "systemd, adwaita-icon-theme"
+suggests = "apport"
+extended-description = """\
+Crash Center mengumpulkan laporan crash aplikasi, error kernel (segfault, OOM,
+GPU hang), layanan systemd yang gagal, paket dpkg rusak, dan disk penuh, lalu
+menampilkannya dengan penyebab serta langkah penanganan yang bisa dijalankan
+sekali klik. Dilengkapi ringkasan kesehatan sistem, riwayat perbaikan, dan
+tema terang/gelap."""
+assets = [
+    ["target/release/crash-center", "usr/bin/", "755"],
+    ["data/crash-center.desktop", "usr/share/applications/", "644"],
+    ["data/icons/crash-center.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["README.md", "usr/share/doc/crash-center/README.md", "644"],
+]

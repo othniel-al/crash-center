@@ -1,0 +1,116 @@
+/* Crash Center — template tema. Token @nama@ diganti oleh theme.rs */
+window.cc-window { background-color: @bg@; color: @text@; }
+label { color: inherit; }
+
+.sidebar { background-color: @sidebar@; border-right: 1px solid @border@; padding: 20px 14px; }
+.list-pane { background-color: @list@; border-right: 1px solid @border@; padding: 24px 20px; }
+.content { background-color: @bg@; padding: 32px; }
+
+.page-title { font-size: 26px; font-weight: 800; color: @text@; }
+.list-title { font-size: 22px; font-weight: 800; color: @text@; }
+.page-sub { font-size: 14px; color: @muted@; }
+.small-muted { font-size: 13px; color: @muted@; }
+.section-label { font-size: 12px; font-weight: bold; letter-spacing: 1px; color: @muted@; }
+
+/* Navigasi */
+button.nav-item {
+  background-image: none; background-color: transparent; border: none; box-shadow: none; text-shadow: none;
+  border-radius: 10px; padding: 9px 12px; color: @text2@; font-size: 14px; font-weight: 500;
+}
+button.nav-item:hover { background-color: @hover@; }
+button.nav-item.active { background-color: @accentbg@; color: @accenttext@; font-weight: bold; }
+.nav-badge { background-color: #b42318; color: #ffffff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: bold; }
+.status-card { background-color: @surface@; border: 1px solid @border@; border-radius: 12px; padding: 14px; }
+.status-title { font-size: 13px; font-weight: bold; color: @text@; }
+.dot { border-radius: 999px; min-width: 10px; min-height: 10px; }
+.dot-big { min-width: 14px; min-height: 14px; }
+.dot-crit { background-color: @dotcrit@; }
+.dot-warn { background-color: @dotwarn@; }
+.dot-ok { background-color: @dotok@; }
+
+/* Chip filter */
+button.chip {
+  background-image: none; background-color: @surface@; color: @text2@; border: 1px solid @border2@;
+  border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: bold; box-shadow: none; text-shadow: none;
+}
+button.chip:hover { background-color: @hover@; }
+button.chip.active { background-color: @chipbg@; color: @chipfg@; border-color: @chipbg@; }
+
+/* Tombol */
+button.btn-primary {
+  background-image: none; background-color: @accent@; color: #ffffff; border: none; border-radius: 12px;
+  padding: 13px 18px; font-size: 15px; font-weight: bold; box-shadow: none; text-shadow: none;
+}
+button.btn-primary:hover { background-color: @accenthover@; }
+button.btn-primary:disabled { opacity: 0.45; }
+button.btn-secondary {
+  background-image: none; background-color: @surface@; color: @text@; border: 1px solid @border2@;
+  border-radius: 12px; padding: 13px 18px; font-size: 15px; font-weight: bold; box-shadow: none; text-shadow: none;
+}
+button.btn-secondary:hover { background-color: @hover@; }
+button.btn-small {
+  background-image: none; background-color: @surface@; color: @text@; border: 1px solid @border2@;
+  border-radius: 12px; padding: 8px 18px; font-size: 14px; font-weight: bold; box-shadow: none; text-shadow: none;
+}
+button.btn-small:hover { background-color: @hover@; }
+button.btn-small:disabled { opacity: 0.5; }
+
+/* Kartu & lencana */
+.card { background-color: @surface@; border: 1px solid @border@; border-radius: 16px; }
+.metric { padding: 18px 20px; }
+.metric-label { font-size: 13px; color: @muted@; }
+.metric-value { font-size: 32px; font-weight: 800; color: @text@; }
+.hero-title { font-size: 20px; font-weight: bold; color: @text@; }
+.hero-text { font-size: 14px; color: @muted@; }
+
+progressbar trough { min-height: 6px; background-color: @track@; border-radius: 3px; border: none; }
+progressbar progress { min-height: 6px; border-radius: 3px; border: none; background-image: none; }
+progressbar.bar-ok progress { background-color: @accent@; }
+progressbar.bar-bad progress { background-color: @dotcrit@; }
+
+.pill { border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: bold; }
+.pill-crit { background-color: @critbg@; color: @critfg@; }
+.pill-warn { background-color: @warnbg@; color: @warnfg@; }
+.pill-task { background-color: @taskbg@; color: @taskfg@; }
+.pill-ok { background-color: @okbg@; color: @okfg@; }
+.pill-auto { background-color: @taskbg@; color: @taskfg@; }
+.pill-manual { background-color: @manbg@; color: @manfg@; }
+
+/* Daftar laporan */
+list.inc-list, list.inc-list row { background: transparent; }
+list.inc-list row { padding: 0; margin: 0 0 8px 0; border: none; outline: none; }
+list.inc-list row:selected { background: transparent; }
+.inc-card { background-color: @surface@; border: 1px solid @border@; border-radius: 14px; padding: 13px 16px; }
+list.inc-list row:hover .inc-card { border-color: @border2@; }
+list.inc-list row:selected .inc-card { background-color: @selbg@; border-color: @selborder@; }
+.inc-title { font-size: 15px; font-weight: bold; color: @text@; }
+.inc-sub { font-size: 13px; color: @muted@; }
+
+/* Detail */
+.detail-title { font-size: 26px; font-weight: 800; color: @text@; }
+.meta-key { font-size: 12px; color: @muted@; }
+.meta-val { font-size: 14px; font-weight: bold; color: @text@; }
+.cause-text { font-size: 14px; color: @text2@; }
+.step-row { background-color: @surface@; border: 1px solid @border@; border-radius: 12px; padding: 10px 14px; }
+.step-text { font-size: 14px; color: @text@; }
+.step-done .step-text { color: @muted@; }
+.step-num { border: 1.5px solid @muted@; border-radius: 999px; min-width: 22px; min-height: 22px; font-size: 12px; font-weight: bold; color: @text2@; }
+.step-check { background-color: @okfg@; border-radius: 999px; min-width: 22px; min-height: 22px; font-size: 12px; font-weight: bold; color: @bg@; }
+.code { font-family: monospace; font-size: 12px; background-color: @code@; border-radius: 6px; padding: 2px 7px; color: @text@; }
+.tag-manual { font-size: 11px; color: @muted@; }
+
+/* Riwayat */
+.hist-row { padding: 12px 20px; border-top: 1px solid @border@; }
+.hist-row.first { border-top: none; }
+.hist-ok { background-color: @okfg@; border-radius: 999px; min-width: 24px; min-height: 24px; color: @bg@; font-weight: bold; font-size: 13px; }
+.hist-fail { background-color: @danger@; border-radius: 999px; min-width: 24px; min-height: 24px; color: @bg@; font-weight: bold; font-size: 13px; }
+.placeholder { font-size: 14px; color: @muted@; padding: 28px; }
+.warn-text { font-size: 13px; color: @warnfg@; background-color: @warnbg@; border-radius: 12px; padding: 10px 14px; }
+
+scrolledwindow, viewport { background: transparent; }
+.progress-title { font-size: 17px; font-weight: bold; }
+.progress-status { color: @muted@; }
+
+button.row-btn { background-image: none; background-color: transparent; border: none; box-shadow: none; padding: 0; }
+button.row-btn:hover .inc-card { border-color: @border2@; }
+.footer { padding: 0 32px 32px 32px; }
