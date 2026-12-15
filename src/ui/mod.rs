@@ -165,11 +165,7 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
         (Page::Actions, "Action needed", "Actions", Icon::Checklist),
         (Page::History, "Fix history", "History", Icon::Clock),
     ] {
-        let side_btn = make_nav_button(
-            text,
-            ic,
-            if page == Page::Actions { Some(&nav_badge) } else { None },
-        );
+        let side_btn = make_nav_button(text, ic, if page == Page::Actions { Some(&nav_badge) } else { None });
         sidebar.pack_start(&side_btn, false, false, 0);
         nav.push((page, side_btn));
 
