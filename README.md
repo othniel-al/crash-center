@@ -1,127 +1,131 @@
 # Crash Center
 
-Pusat laporan crash untuk **Ubuntu XFCE** (Xubuntu / Ubuntu + XFCE), ditulis dengan **Rust** dan **GTK3**.
-Mengumpulkan crash aplikasi dan masalah sistem, menjelaskan **penyebabnya**, memberi **langkah penanganan** yang
-bisa dijalankan sekali klik, dan mencatat **riwayat perbaikan**. Tampilan minimalis dengan tema **terang dan gelap**.
+A crash & system health center for **Ubuntu XFCE** (Xubuntu / Ubuntu + XFCE), written in **Rust** and **GTK3**.
+It collects application crashes and system issues, explains **why they happened**, provides **one-click remediation steps**, and keeps a **fix history**—all in a responsive UI with **light and dark themes**.
 
-| Terang | Gelap |
+| Light | Dark |
 |---|---|
-| ![Laporan crash (terang)](docs/laporan-terang.png) | ![Laporan crash (gelap)](docs/laporan-gelap.png) |
-| ![Ringkasan (terang)](docs/ringkasan-terang.png) | ![Riwayat (gelap)](docs/riwayat-gelap.png) |
+| ![Crash reports (light)](docs/laporan-terang.png) | ![Crash reports (dark)](docs/laporan-gelap.png) |
+| ![Summary (light)](docs/ringkasan-terang.png) | ![History (dark)](docs/riwayat-gelap.png) |
 
-## Fitur
+## Features
 
-- **Ringkasan kesehatan**: status sistem, crash 7 hari terakhir, jumlah tugas, pemakaian disk dan memori
-- **Laporan crash**: daftar kejadian (Kritis / Peringatan / Tugas / Selesai) dengan detail, penyebab, dan langkah penanganan
-- **Perbaikan sekali klik**: langkah otomatis dijalankan berurutan (dengan konfirmasi); langkah manual tetap berupa panduan
-- **Riwayat perbaikan**: apa yang dijalankan, kapan, otomatis/manual, berhasil/gagal; bisa difilter
-- **Tema terang/gelap** (mengikuti sistem, bisa diganti dari tombol di pojok kanan atas)
-- Berjalan sebagai **user biasa**; hanya langkah tertentu (apt/dpkg/systemctl) meminta kata sandi lewat `pkexec`
+- **Health summary**: overall system status, 7-day crash count, open action items, disk and memory usage
+- **Crash reports**: incident list (Critical / Warning / Task / Resolved) with details, root causes, and fix steps
+- **One-click fixes**: automated steps run sequentially (with confirmation); manual steps remain clear checklists
+- **Fix history**: tracks what ran, when, auto vs. manual, and success/failure with filters
+- **Responsive layout**: adapts to window width (switches sidebar to a compact top bar and master-detail to single-pane navigation on narrow windows)
+- **Light/dark theme**: follows system preference or toggles from the header bar
+- Runs as a **regular user**; only privileged steps (`apt`/`dpkg`/`systemctl`) prompt for a password via `pkexec`
 
-## Apa yang dideteksi
+## What It Detects
 
-| Sumber | Yang dicari |
+| Source | What is checked |
 |---|---|
-| Log kernel (`journalctl -k`, 30 hari) | segfault aplikasi, OOM killer, GPU hang (i915/amdgpu/nouveau) |
-| Laporan apport (`/var/crash/*.crash`) | crash aplikasi: paket, sinyal, waktu |
-| `systemctl --failed` | layanan systemd yang gagal |
-| `dpkg --audit` | paket rusak / belum terkonfigurasi |
-| Disk `/` | terisi ≥ 80% (Tugas) atau ≥ 90% (Kritis) |
-| `/var/run/reboot-required` | pembaruan yang menunggu restart |
+| Kernel logs (`journalctl -k`, 30 days) | application segfaults, OOM killer, GPU hangs (`i915`/`amdgpu`/`nouveau`) |
+| Apport reports (`/var/crash/*.crash`) | application crashes: package, signal, timestamp |
+| `systemctl --failed` | failed systemd units |
+| `dpkg --audit` | broken / unconfigured packages |
+| `/` disk usage | ≥ 80% (Task) or ≥ 90% (Critical) |
+| `/var/run/reboot-required` | pending system updates requiring a reboot |
 
-> Agar log kernel bisa dibaca, pengguna harus ada di grup `adm` (default pada akun pertama Ubuntu).
-> Jika tidak, aplikasi menampilkan catatan di halaman Ringkasan.
+> To read kernel logs, your user must belong to the `adm` group (enabled by default for the first Ubuntu user).
+> Otherwise, the app displays a notice on the Summary page.
 
-## Instalasi (paket .deb)
+## Installation
 
-Unduh `.deb` terbaru dari halaman **Releases**, lalu:
+### Quick install (1 command from GitHub Releases)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/othniel-al/crash-center/main/scripts/install.sh | bash
+```
+
+### Manual install (`.deb` package)
+
+Download the latest `.deb` from the **Releases** page, then run:
 
 ```bash
 sudo apt install ./crash-center_*_amd64.deb
 ```
 
-Buka dari menu aplikasi (**Sistem → Crash Center**) atau jalankan `crash-center`.
-Dependensi runtime (`libgtk-3-0`, `pkexec`) dipasang otomatis oleh `apt`.
+Launch from the application menu (**System → Crash Center**) or run `crash-center`.
+Runtime dependencies (`libgtk-3-0`, `pkexec`) are installed automatically by `apt`.
 
-## Kebutuhan
-
-| Kebutuhan | Keterangan |
-|---|---|
-| OS | Ubuntu / Xubuntu 22.04 atau lebih baru, `amd64` |
-| Desktop | XFCE (GTK3 juga jalan di desktop lain) |
-| Runtime | `libgtk-3-0`, `pkexec` (polkit); disarankan `systemd` (journalctl) dan `apport` |
-
-## Build dari sumber
+To uninstall:
 
 ```bash
-git clone https://github.com/USERNAME/crash-center.git
+sudo apt remove crash-center
+```
+
+## Requirements
+
+| Requirement | Details |
+|---|---|
+| OS | Ubuntu / Xubuntu 22.04 or newer, `amd64` |
+| Desktop | XFCE (GTK3 also works on other desktop environments) |
+| Runtime | `libgtk-3-0`, `pkexec` (polkit); `systemd` (`journalctl`) and `apport` recommended |
+
+## Build & Install from Source
+
+```bash
+git clone https://github.com/othniel-al/crash-center.git
 cd crash-center
-
-sudo apt update
-sudo apt install -y build-essential pkg-config libgtk-3-dev curl
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # jika Rust belum ada
-. "$HOME/.cargo/env"
-
-make deb
-sudo apt install ./target/debian/crash-center_*.deb
+make install
 ```
 
-| Perintah | Fungsi |
-|---|---|
-| `make run` | Jalankan aplikasi (debug) |
-| `make demo` | Jalankan dengan **data contoh** (untuk melihat tampilan) |
-| `make test` | Unit test + tes CLI |
-| `make lint` / `make fmt` | clippy / rustfmt |
-| `make deb` | Bangun paket `.deb` |
+`make install` automatically installs build dependencies (`build-essential`, `pkg-config`, `libgtk-3-dev`, and `rustup` if missing), builds the `.deb` package, and installs it with `apt`.
 
-## Penggunaan lewat terminal
+| Command | Purpose |
+|---|---|
+| `make install` | Install build deps, build `.deb`, and install via `apt` |
+| `make uninstall` | Remove the `crash-center` package |
+| `make run` | Run the app (debug) |
+| `make demo` | Run with **sample data** (preview UI without system changes) |
+| `make test` | Run unit tests + CLI tests |
+| `make lint` / `make fmt` | Run `clippy` / `rustfmt` |
+| `make deb` | Build the `.deb` package |
+
+## CLI Usage
 
 ```bash
-crash-center            # buka aplikasi
-crash-center --scan     # cetak hasil pemindaian ke terminal
-crash-center --demo     # data contoh (tidak menyimpan apa pun)
+crash-center            # launch GUI
+crash-center --scan     # print scan results to terminal
+crash-center --demo     # launch with sample data (does not save state)
 ```
 
-## Keamanan
+## Security
 
-- Aplikasi **tidak** menjalankan perintah bebas. Hanya daftar aksi tetap: muat ulang panel/window manager,
-  `systemctl restart <unit>`, `dpkg --configure -a`, `apt-get install -f`, `apt-get install --only-upgrade <paket>`,
-  `apt-get clean`, dan restart.
-- Perintah dijalankan **tanpa shell** (argumen eksplisit), nama paket/unit divalidasi ketat, dan setiap eksekusi
-  didahului dialog konfirmasi yang menampilkan perintahnya.
-- Tidak ada layanan latar belakang dan tidak ada koneksi jaringan.
+- The app **never** executes arbitrary commands. Only a fixed allowlist of actions is supported: reloading the panel/window manager,
+  `systemctl restart <unit>`, `dpkg --configure -a`, `apt-get install -f`, `apt-get install --only-upgrade <package>`,
+  `apt-get clean`, and rebooting.
+- Commands run **without a shell** (explicit argument arrays), package/unit names are strictly validated, and every execution
+  requires confirmation in a dialog showing the exact commands.
+- No background daemon and no network connections.
 
-## Batasan
+## Limitations
 
-- Deteksi bersifat **berbasis aturan** (pola log), bukan analisis mendalam; penyebab yang ditampilkan adalah
-  kemungkinan umum, bukan kepastian.
-- Hanya 30 hari terakhir yang dipindai; crash berulang pada aplikasi yang sama digabung menjadi satu laporan.
-- "Tandai selesai" menyembunyikan laporan sampai terjadi kejadian baru pada aplikasi/komponen yang sama.
-- Pemindaian dijalankan saat aplikasi dibuka, saat tombol **Pindai ulang** ditekan, dan saat jendela kembali fokus
-  setelah > 2 menit.
+- Detection is **rule-based** (log pattern matching), not deep root-cause analysis; displayed causes are common explanations.
+- Only the last 30 days are scanned; repeated crashes for the same app/component are grouped into one report.
+- "Mark done" hides a report until a new incident occurs for the same app/component.
+- Scans run on startup, when **Rescan** is clicked, and when the window regains focus after > 2 minutes.
 
-## Struktur proyek
+## Project Structure
 
 ```
 src/
-  collect.rs   pemindaian & parser (journal, apport, systemd, dpkg, disk, memori)
-  kb.rs        basis pengetahuan: penyebab + langkah penanganan
-  actions.rs   aksi perbaikan yang diizinkan (tanpa shell, tervalidasi)
-  state.rs     tema, laporan selesai, riwayat (~/.local/share/crash-center/state.json)
+  collect.rs   system scanner & parsers (journal, apport, systemd, dpkg, disk, memory)
+  kb.rs        knowledge base: root causes + remediation steps
+  actions.rs   allowlisted remediation actions (no shell, validated)
+  state.rs     theme, resolved reports, history (~/.local/share/crash-center/state.json)
   model.rs fmt.rs demo.rs
-  main.rs      CLI (--scan / --demo) + GUI GTK3
-  ui/          jendela, halaman, tema terang/gelap (style.css)
-data/          desktop entry & ikon
-tests/cli.rs   tes CLI
-.github/       CI & rilis otomatis (.deb)
+  main.rs      CLI (--scan / --demo) + GTK3 GUI
+  ui/          window, pages, light/dark theme (style.css)
+data/          desktop entry & icon
+scripts/       dependency & one-command installer scripts (install.sh)
+tests/cli.rs   CLI integration tests
+.github/       CI & automated .deb releases
 ```
 
-## Rilis
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0   # GitHub Actions membangun .deb dan membuat rilis
-```
-
-## Lisensi
+## License
 
 [MIT](LICENSE)

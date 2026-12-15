@@ -40,6 +40,18 @@ pub fn hbox(gap: i32) -> gtk::Box {
     gtk::Box::new(gtk::Orientation::Horizontal, gap)
 }
 
+pub fn flow(row_gap: i32, col_gap: i32, min_per_line: u32, max_per_line: u32) -> gtk::FlowBox {
+    let f = gtk::FlowBox::new();
+    f.set_selection_mode(gtk::SelectionMode::None);
+    f.set_homogeneous(false);
+    f.set_min_children_per_line(min_per_line);
+    f.set_max_children_per_line(max_per_line);
+    f.set_row_spacing(row_gap as u32);
+    f.set_column_spacing(col_gap as u32);
+    f.set_can_focus(false);
+    f
+}
+
 pub fn clear(c: &impl IsA<gtk::Container>) {
     for child in c.children() {
         c.remove(&child);
@@ -61,7 +73,9 @@ pub fn dot(class: &str, big: bool) -> gtk::Box {
 
 pub fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     let s = gtk::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk::PolicyType::Never)
+        .hscrollbar_policy(gtk::PolicyType::Automatic)
+        .vscrollbar_policy(gtk::PolicyType::Automatic)
+        .propagate_natural_width(false)
         .vexpand(true)
         .hexpand(true)
         .build();

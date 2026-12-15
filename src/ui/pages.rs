@@ -1,6 +1,6 @@
 //! Isi halaman: Ringkasan, Laporan (daftar + detail), Riwayat.
 
-use super::widgets::{btn, clear, dot, hbox, icon, lbl, pill, vbox, wrap, Icon};
+use super::widgets::{btn, clear, dot, flow, hbox, icon, lbl, pill, vbox, wrap, Icon};
 use super::{App, Filter, HistFilter};
 use crash_center::fmt::{format_size, format_ts, format_uptime};
 use crash_center::model::{is_event, Incident, Method, Severity, Status};
@@ -9,20 +9,20 @@ use std::rc::Rc;
 
 pub fn status_style(status: Status, open: usize) -> (&'static str, String) {
     match status {
-        Status::Healthy => ("dot-ok", "Sistem sehat".into()),
-        Status::Attention => ("dot-warn", format!("{open} hal perlu perhatian")),
-        Status::Critical => ("dot-crit", format!("{open} hal perlu perhatian")),
+        Status::Healthy => ("dot-ok", "System healthy".into()),
+        Status::Attention => ("dot-warn", format!("{open} items need attention")),
+        Status::Critical => ("dot-crit", format!("{open} items need attention")),
     }
 }
 
 fn severity_pill(i: &Incident) -> gtk::Label {
     if i.resolved {
-        return pill("Selesai", "pill-ok");
+        return pill("Resolved", "pill-ok");
     }
     match i.severity {
-        Severity::Critical => pill("Kritis", "pill-crit"),
-        Severity::Warning => pill("Peringatan", "pill-warn"),
-        Severity::Task => pill("Tugas", "pill-task"),
+        Severity::Critical => pill("Critical", "pill-crit"),
+        Severity::Warning => pill("Warning", "pill-warn"),
+        Severity::Task => pill("Task", "pill-task"),
     }
 }
 
@@ -39,9 +39,13 @@ fn metric(label: &str, value: &str, sub: &str, bar: Option<(f64, bool)>) -> gtk:
     b.style_context().add_class("card");
     b.style_context().add_class("metric");
     b.set_hexpand(true);
-    b.pack_start(&lbl(label, &["metric-label"]), false, false, 0);
+    let l1 = lbl(label, &["metric-label"]);
+    l1.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    b.pack_start(&l1, false, false, 0);
     b.pack_start(&lbl(value, &["metric-value"]), false, false, 0);
-    b.pack_start(&lbl(sub, &["metric-label"]), false, false, 0);
+    let l2 = lbl(sub, &["metric-label"]);
+    l2.set_line_wrap(true);
+    b.pack_start(&l2, false, false, 0);
     if let Some((frac, bad)) = bar {
         let p = gtk::ProgressBar::new();
         p.set_fraction(frac.clamp(0.0, 1.0));
@@ -57,6 +61,7 @@ fn incident_card(i: &Incident, with_chevron: bool) -> gtk::Box {
     card.style_context().add_class("inc-card");
     let text = vbox(2);
     text.set_valign(gtk::Align::Center);
+    text.set_hexpand(true);
     let title = lbl(&i.title, &["inc-title"]);
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
     let sub = lbl(&format!("{} · {}", i.subtitle, format_ts(i.last_ts)), &["inc-sub"]);
@@ -81,17 +86,21 @@ impl App {
 
         let head = hbox(12);
         let t = vbox(2);
-        t.pack_start(&lbl("Ringkasan", &["page-title"]), false, false, 0);
+        let pt = lbl("Summary", &["page-title"]);
+        pt.set_line_wrap(true);
+        t.pack_start(&pt, false, false, 0);
         let sub = if self.scanning.get() {
-            "Memindai sistem…".to_string()
+            "Scanning system…".to_string()
         } else if r.scanned_at == 0 {
-            "Belum dipindai".to_string()
+            "Not scanned yet".to_string()
         } else {
-            format!("Dipindai terakhir {}", format_ts(r.scanned_at).to_lowercase())
+            format!("Last scanned {}", format_ts(r.scanned_at).to_lowercase())
         };
-        t.pack_start(&lbl(&sub, &["page-sub"]), false, false, 0);
+        let ps = lbl(&sub, &["page-sub"]);
+        ps.set_line_wrap(true);
+        t.pack_start(&ps, false, false, 0);
         head.pack_start(&t, true, true, 0);
-        let scan = btn("Pindai ulang", &["btn-small"]);
+        let scan = btn("Rescan", &["btn-small"]);
         scan.set_valign(gtk::Align::Start);
         scan.set_sensitive(!self.scanning.get());
         let a = self.clone();
@@ -105,30 +114,32 @@ impl App {
         hero.style_context().add_class("card");
         hero.set_border_width(0);
         let inner = hbox(16);
-        inner.set_border_width(22);
+        inner.set_border_width(20);
         inner.pack_start(&dot(dot_class, true), false, false, 0);
         let ht = vbox(2);
         let (headline, text) = match r.status() {
             Status::Healthy => (
-                "Sistem sehat".to_string(),
-                "Tidak ada masalah terdeteksi dalam 30 hari terakhir.".to_string(),
+                "System healthy".to_string(),
+                "No issues detected in the last 30 days.".to_string(),
             ),
             _ => (
-                "Sistem perlu perhatian".to_string(),
+                "System needs attention".to_string(),
                 format!(
-                    "{} hal butuh tindakan dan {} crash terjadi dalam 7 hari terakhir.",
+                    "{} items need action and {} crashes occurred in the last 7 days.",
                     r.open_count(),
                     r.events_since(now - 7 * 86_400)
                 ),
             ),
         };
-        ht.pack_start(&lbl(&headline, &["hero-title"]), false, false, 0);
+        let htitle = lbl(&headline, &["hero-title"]);
+        wrap(&htitle);
+        ht.pack_start(&htitle, false, false, 0);
         let hl = lbl(&text, &["hero-text"]);
         wrap(&hl);
         ht.pack_start(&hl, false, false, 0);
         inner.pack_start(&ht, true, true, 0);
         hero.pack_start(&inner, true, true, 0);
-        hero.set_margin_top(24);
+        hero.set_margin_top(20);
         b.pack_start(&hero, false, false, 0);
 
         // Metrik
@@ -137,17 +148,17 @@ impl App {
         let m = gtk::FlowBox::new();
         m.set_selection_mode(gtk::SelectionMode::None);
         m.set_homogeneous(true);
-        m.set_min_children_per_line(2);
+        m.set_min_children_per_line(1);
         m.set_max_children_per_line(4);
-        m.set_row_spacing(16);
-        m.set_column_spacing(16);
+        m.set_row_spacing(12);
+        m.set_column_spacing(12);
         m.set_can_focus(false);
         m.set_margin_top(16);
         m.insert(
             &metric(
-                "Crash 7 hari",
+                "7-day crashes",
                 &r.events_since(week).to_string(),
-                &format!("{} aplikasi berbeda", r.distinct_apps_since(week)),
+                &format!("{} distinct apps", r.distinct_apps_since(week)),
                 None,
             ),
             -1,
@@ -155,12 +166,12 @@ impl App {
         let crit = r.critical_count();
         m.insert(
             &metric(
-                "Perlu tindakan",
+                "Action needed",
                 &r.open_count().to_string(),
                 &if crit > 0 {
-                    format!("{crit} kritis")
+                    format!("{crit} critical")
                 } else {
-                    "Tidak ada yang kritis".into()
+                    "None critical".into()
                 },
                 None,
             ),
@@ -170,14 +181,14 @@ impl App {
             &metric(
                 "Disk /",
                 &format!("{}%", h.disk_used_pct),
-                &format!("Sisa {}", format_size(h.disk_free_bytes)),
+                &format!("{} free", format_size(h.disk_free_bytes)),
                 Some((h.disk_used_pct as f64 / 100.0, h.disk_used_pct >= 85)),
             ),
             -1,
         );
         m.insert(
             &metric(
-                "Memori",
+                "Memory",
                 &format!("{}%", h.mem_used_pct),
                 &format!("{} / {}", format_size(h.mem_used_bytes), format_size(h.mem_total_bytes)),
                 Some((h.mem_used_pct as f64 / 100.0, h.mem_used_pct >= 90)),
@@ -187,30 +198,29 @@ impl App {
         b.pack_start(&m, false, false, 0);
         if h.uptime_secs > 0 {
             let u = lbl(
-                &format!("Komputer menyala selama {}", format_uptime(h.uptime_secs)),
+                &format!("System uptime: {}", format_uptime(h.uptime_secs)),
                 &["small-muted"],
             );
+            u.set_line_wrap(true);
             u.set_margin_top(10);
             b.pack_start(&u, false, false, 0);
         }
 
         // Perlu tindakan
-        let sec = lbl("PERLU TINDAKAN", &["section-label"]);
+        let sec = lbl("ACTION NEEDED", &["section-label"]);
         sec.set_margin_top(24);
         sec.set_margin_bottom(10);
         b.pack_start(&sec, false, false, 0);
         let open: Vec<Incident> = r.open().take(3).cloned().collect();
         if open.is_empty() {
-            b.pack_start(
-                &lbl("Semuanya beres — tidak ada yang perlu ditangani.", &["placeholder"]),
-                false,
-                false,
-                0,
-            );
+            let ph = lbl("All clear — nothing needs your attention.", &["placeholder"]);
+            ph.set_line_wrap(true);
+            b.pack_start(&ph, false, false, 0);
         }
         for i in open {
             let row = gtk::Button::new();
             row.style_context().add_class("row-btn");
+            row.set_hexpand(true);
             row.add(&incident_card(&i, true));
             row.set_margin_bottom(8);
             let (a, id) = (self.clone(), i.id.clone());
@@ -230,9 +240,9 @@ impl App {
     fn build_chips(self: &Rc<Self>) {
         clear(&self.chips_box);
         for (f, text) in [
-            (Filter::All, "Semua"),
-            (Filter::Open, "Perlu tindakan"),
-            (Filter::Done, "Selesai"),
+            (Filter::All, "All"),
+            (Filter::Open, "Action needed"),
+            (Filter::Done, "Resolved"),
         ] {
             let c = chip(text, self.filter.get() == f);
             let a = self.clone();
@@ -240,7 +250,7 @@ impl App {
                 a.filter.set(f);
                 a.rebuild_list();
             });
-            self.chips_box.pack_start(&c, false, false, 0);
+            self.chips_box.insert(&c, -1);
         }
         self.chips_box.show_all();
     }
@@ -261,7 +271,7 @@ impl App {
             .collect();
         let total = self.report.borrow().incidents.len();
         self.list_sub
-            .set_text(&format!("{} kejadian · 30 hari terakhir", total));
+            .set_text(&format!("{} incidents · last 30 days", total));
 
         self.building.set(true);
         clear(&self.list);
@@ -276,7 +286,6 @@ impl App {
             .and_then(|id| vis.iter().position(|i| i.id == id))
             .or(if vis.is_empty() { None } else { Some(0) });
         *self.visible.borrow_mut() = vis;
-        self.building.set(false);
         match idx.and_then(|i| self.list.row_at_index(i as i32)) {
             Some(row) => {
                 *self.selected.borrow_mut() = self.visible.borrow().get(idx.unwrap()).map(|i| i.id.clone());
@@ -284,6 +293,7 @@ impl App {
             }
             None => *self.selected.borrow_mut() = None,
         }
+        self.building.set(false);
         self.rebuild_detail();
     }
 
@@ -293,15 +303,12 @@ impl App {
         let sel = self.selected.borrow().clone();
         let inc = sel.and_then(|id| self.visible.borrow().iter().find(|i| i.id == id).cloned());
         let Some(i) = inc else {
-            self.detail_body.pack_start(
-                &lbl(
-                    "Pilih laporan untuk melihat detail dan langkah penanganannya.",
-                    &["placeholder"],
-                ),
-                false,
-                false,
-                0,
+            let ph = lbl(
+                "Select a report to view details and remediation steps.",
+                &["placeholder"],
             );
+            ph.set_line_wrap(true);
+            self.detail_body.pack_start(&ph, false, false, 0);
             self.detail_body.show_all();
             return;
         };
@@ -310,13 +317,15 @@ impl App {
         let top = hbox(10);
         top.pack_start(&severity_pill(&i), false, false, 0);
         let freq = if !is_event(&i.id) {
-            "Kondisi sistem saat ini".to_string()
+            "Current system state".to_string()
         } else if i.count > 1 {
-            format!("Terjadi {} kali dalam 30 hari", i.count)
+            format!("Occurred {} times in 30 days", i.count)
         } else {
-            "Terjadi sekali dalam 30 hari".to_string()
+            "Occurred once in 30 days".to_string()
         };
-        top.pack_start(&lbl(&freq, &["small-muted"]), false, false, 0);
+        let freq_lbl = lbl(&freq, &["small-muted"]);
+        freq_lbl.set_line_wrap(true);
+        top.pack_start(&freq_lbl, true, true, 0);
         b.pack_start(&top, false, false, 0);
 
         let title = lbl(&i.title, &["detail-title"]);
@@ -324,22 +333,21 @@ impl App {
         title.set_margin_top(14);
         b.pack_start(&title, false, false, 0);
 
-        let meta = hbox(36);
+        let meta = flow(12, 24, 1, 3);
         meta.set_margin_top(20);
-        let mut pairs = vec![("Terakhir".to_string(), format_ts(i.last_ts))];
+        let mut pairs = vec![("Last seen".to_string(), format_ts(i.last_ts))];
         pairs.extend(i.meta.iter().take(2).cloned());
         for (k, v) in pairs {
             let c = vbox(2);
             c.pack_start(&lbl(&k, &["meta-key"]), false, false, 0);
             let val = lbl(&v, &["meta-val"]);
             val.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            val.set_max_width_chars(28);
             c.pack_start(&val, false, false, 0);
-            meta.pack_start(&c, false, false, 0);
+            meta.insert(&c, -1);
         }
         b.pack_start(&meta, false, false, 0);
 
-        let s1 = lbl("PENYEBAB", &["section-label"]);
+        let s1 = lbl("LIKELY CAUSE", &["section-label"]);
         s1.set_margin_top(24);
         s1.set_margin_bottom(8);
         b.pack_start(&s1, false, false, 0);
@@ -347,7 +355,7 @@ impl App {
         wrap(&cause);
         b.pack_start(&cause, false, false, 0);
 
-        let s2 = lbl("LANGKAH PENANGANAN", &["section-label"]);
+        let s2 = lbl("REMEDIATION STEPS", &["section-label"]);
         s2.set_margin_top(24);
         s2.set_margin_bottom(10);
         b.pack_start(&s2, false, false, 0);
@@ -357,6 +365,7 @@ impl App {
             let is_done = done.contains(&(i.id.clone(), n));
             let row = hbox(12);
             row.style_context().add_class("step-row");
+            row.set_hexpand(true);
             if is_done {
                 row.style_context().add_class("step-done");
             }
@@ -399,23 +408,25 @@ impl App {
         let f = &self.detail_footer;
         let has_auto = i.steps.iter().any(|s| s.action.is_some());
         if i.resolved {
-            let reopen = btn("Buka kembali", &["btn-secondary"]);
+            let reopen = btn("Reopen", &["btn-secondary"]);
             reopen.set_hexpand(true);
             let (a, inc) = (self.clone(), i.clone());
             reopen.connect_clicked(move |_| a.reopen(&inc));
-            f.pack_start(&reopen, true, true, 0);
+            f.insert(&reopen, -1);
         } else {
             if has_auto {
-                let run = btn("Jalankan perbaikan", &["btn-primary"]);
+                let run = btn("Run fix", &["btn-primary"]);
+                run.set_hexpand(true);
                 run.set_sensitive(!self.busy.get());
                 let (a, inc) = (self.clone(), i.clone());
                 run.connect_clicked(move |_| a.confirm_and_run(inc.clone()));
-                f.pack_start(&run, true, true, 0);
+                f.insert(&run, -1);
             }
-            let done_btn = btn("Tandai selesai", &["btn-secondary"]);
+            let done_btn = btn("Mark resolved", &["btn-secondary"]);
+            done_btn.set_hexpand(true);
             let (a, inc) = (self.clone(), i.clone());
             done_btn.connect_clicked(move |_| a.mark_done(&inc));
-            f.pack_start(&done_btn, !has_auto, !has_auto, 0);
+            f.insert(&done_btn, -1);
         }
         f.show_all();
     }
@@ -427,25 +438,24 @@ impl App {
         let b = &self.hist_box;
         let total = st.history.len();
         let ok = st.history.iter().filter(|h| h.ok).count();
-        b.pack_start(&lbl("Riwayat perbaikan", &["page-title"]), false, false, 0);
-        b.pack_start(
-            &lbl(
-                &format!("{total} perbaikan · {ok} berhasil · {} gagal", total - ok),
-                &["page-sub"],
-            ),
-            false,
-            false,
-            0,
+        let pt = lbl("Fix history", &["page-title"]);
+        pt.set_line_wrap(true);
+        b.pack_start(&pt, false, false, 0);
+        let ps = lbl(
+            &format!("{total} fixes · {ok} succeeded · {} failed", total - ok),
+            &["page-sub"],
         );
+        ps.set_line_wrap(true);
+        b.pack_start(&ps, false, false, 0);
 
-        let chips = hbox(8);
+        let chips = flow(6, 8, 1, 4);
         chips.set_margin_top(20);
         chips.set_margin_bottom(16);
         for (f, text) in [
-            (HistFilter::All, "Semua"),
-            (HistFilter::Auto, "Otomatis"),
+            (HistFilter::All, "All"),
+            (HistFilter::Auto, "Auto"),
             (HistFilter::Manual, "Manual"),
-            (HistFilter::Failed, "Gagal"),
+            (HistFilter::Failed, "Failed"),
         ] {
             let c = chip(text, self.hist_filter.get() == f);
             let a = self.clone();
@@ -453,7 +463,7 @@ impl App {
                 a.hist_filter.set(f);
                 a.build_history();
             });
-            chips.pack_start(&c, false, false, 0);
+            chips.insert(&c, -1);
         }
         b.pack_start(&chips, false, false, 0);
 
@@ -468,12 +478,14 @@ impl App {
             })
             .collect();
         if entries.is_empty() {
-            b.pack_start(&lbl("Belum ada riwayat perbaikan.", &["placeholder"]), false, false, 0);
+            let ph = lbl("No fix history yet.", &["placeholder"]);
+            ph.set_line_wrap(true);
+            b.pack_start(&ph, false, false, 0);
         } else {
             let card = vbox(0);
             card.style_context().add_class("card");
             for (n, h) in entries.iter().enumerate() {
-                let row = hbox(14);
+                let row = hbox(12);
                 row.style_context().add_class("hist-row");
                 if n == 0 {
                     row.style_context().add_class("first");
@@ -495,23 +507,23 @@ impl App {
                 t.pack_start(&title, false, false, 0);
                 t.pack_start(&detail, false, false, 0);
                 row.pack_start(&t, true, true, 0);
-                row.pack_start(
-                    &pill(
-                        h.method.label(),
-                        if h.method == Method::Auto {
-                            "pill-auto"
-                        } else {
-                            "pill-manual"
-                        },
-                    ),
-                    false,
-                    false,
-                    0,
+                let right = vbox(4);
+                right.set_valign(gtk::Align::Center);
+                let p = pill(
+                    h.method.label(),
+                    if h.method == Method::Auto {
+                        "pill-auto"
+                    } else {
+                        "pill-manual"
+                    },
                 );
+                p.set_halign(gtk::Align::End);
                 let when = lbl(&format_ts(h.ts), &["small-muted"]);
                 when.set_xalign(1.0);
-                when.set_width_chars(16);
-                row.pack_start(&when, false, false, 0);
+                when.set_halign(gtk::Align::End);
+                right.pack_start(&p, false, false, 0);
+                right.pack_start(&when, false, false, 0);
+                row.pack_end(&right, false, false, 0);
                 card.pack_start(&row, false, false, 0);
             }
             b.pack_start(&card, false, false, 0);

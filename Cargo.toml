@@ -3,11 +3,11 @@ name = "crash-center"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.76"
-description = "Pusat laporan crash untuk Ubuntu XFCE: ringkasan kesehatan sistem, riwayat crash, panduan penanganan, dan riwayat perbaikan"
+description = "Crash & system health center for Ubuntu XFCE: health summary, crash reports, remediation guide, and fix history"
 authors = ["Crash Center Contributors"]
 license = "MIT"
 readme = "README.md"
-repository = "https://github.com/USERNAME/crash-center"
+repository = "https://github.com/othniel-al/crash-center"
 keywords = ["crash", "diagnostics", "ubuntu", "xfce", "gtk"]
 categories = ["command-line-utilities"]
 
@@ -44,7 +44,7 @@ panic = "abort"
 
 [package.metadata.deb]
 name = "crash-center"
-maintainer = "Crash Center Contributors <noreply@example.com>"
+maintainer = "Crash Center Contributors <nieruu.al@gmail.com>"
 copyright = "2026, Crash Center Contributors"
 license-file = ["LICENSE", "0"]
 section = "admin"
@@ -53,11 +53,10 @@ depends = "$auto, pkexec | policykit-1"
 recommends = "systemd, adwaita-icon-theme"
 suggests = "apport"
 extended-description = """\
-Crash Center mengumpulkan laporan crash aplikasi, error kernel (segfault, OOM,
-GPU hang), layanan systemd yang gagal, paket dpkg rusak, dan disk penuh, lalu
-menampilkannya dengan penyebab serta langkah penanganan yang bisa dijalankan
-sekali klik. Dilengkapi ringkasan kesehatan sistem, riwayat perbaikan, dan
-tema terang/gelap."""
+Crash Center collects application crashes, kernel errors (segfault, OOM, GPU hang),
+failed systemd services, broken dpkg packages, and full disk warnings, then displays
+likely causes with one-click remediation steps. Includes a system health summary,
+fix history, and light/dark themes."""
 assets = [
     ["target/release/crash-center", "usr/bin/", "755"],
     ["data/crash-center.desktop", "usr/share/applications/", "644"],

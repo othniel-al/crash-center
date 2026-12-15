@@ -3,6 +3,8 @@ window.cc-window { background-color: @bg@; color: @text@; }
 label { color: inherit; }
 
 .sidebar { background-color: @sidebar@; border-right: 1px solid @border@; padding: 20px 14px; }
+.top-nav { background-color: @sidebar@; border-bottom: 1px solid @border@; padding: 8px 12px; }
+.back-bar { background-color: @bg@; border-bottom: 1px solid @border@; padding: 8px 16px; }
 .list-pane { background-color: @list@; border-right: 1px solid @border@; padding: 24px 20px; }
 .content { background-color: @bg@; padding: 32px; }
 
@@ -19,6 +21,7 @@ button.nav-item {
 }
 button.nav-item:hover { background-color: @hover@; }
 button.nav-item.active { background-color: @accentbg@; color: @accenttext@; font-weight: bold; }
+.top-nav button.nav-item { padding: 6px 10px; font-size: 13px; }
 .nav-badge { background-color: #b42318; color: #ffffff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: bold; }
 .status-card { background-color: @surface@; border: 1px solid @border@; border-radius: 12px; padding: 14px; }
 .status-title { font-size: 13px; font-weight: bold; color: @text@; }
@@ -113,5 +116,15 @@ scrolledwindow, viewport { background: transparent; }
 
 button.row-btn { background-image: none; background-color: transparent; border: none; box-shadow: none; padding: 0; }
 button.row-btn:hover .inc-card { border-color: @border2@; }
-.footer { padding: 0 24px 24px 24px; }
+.footer { padding: 12px 24px 20px 24px; }
 flowboxchild { padding: 0; background: transparent; outline: none; }
+
+/* Mode jendela sempit (< 760px) */
+window.cc-window.compact .content { padding: 16px; }
+window.cc-window.compact .list-pane { padding: 16px 14px; border-right: none; }
+window.cc-window.compact .footer { padding: 10px 16px 16px 16px; }
+window.cc-window.compact .page-title,
+window.cc-window.compact .detail-title { font-size: 21px; }
+window.cc-window.compact .list-title { font-size: 19px; }
+window.cc-window.compact .metric-value { font-size: 26px; }
+window.cc-window.compact .hist-row { padding: 10px 14px; }

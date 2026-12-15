@@ -41,29 +41,29 @@ impl App {
         let privileged = actions
             .iter()
             .any(|a| a.privileged() && !matches!(a, Action::RestartPanel | Action::RestartWm));
-        let mut body = String::from("Perintah yang akan dijalankan berurutan:\n");
+        let mut body = String::from("Commands to run in sequence:\n");
         for a in &actions {
             body.push_str(&format!("  • {}\n", a.display()));
         }
         if privileged {
-            body.push_str("\nAkan diminta kata sandi administrator.");
+            body.push_str("\nAdministrator password will be requested.");
         }
         if manual > 0 {
-            body.push_str(&format!("\n{manual} langkah manual perlu Anda lakukan sendiri."));
+            body.push_str(&format!("\n{manual} manual steps require your action."));
         }
         if actions.iter().any(|a| matches!(a, Action::Reboot)) {
-            body.push_str("\n\nKomputer akan restart. Simpan pekerjaan Anda dulu.");
+            body.push_str("\n\nThe computer will reboot. Save your work first.");
         }
         let dlg = gtk::MessageDialog::new(
             Some(&self.win),
             gtk::DialogFlags::MODAL,
             gtk::MessageType::Question,
             gtk::ButtonsType::None,
-            &format!("Jalankan perbaikan untuk “{}”?", inc.title),
+            &format!("Run fix for “{}”?", inc.title),
         );
         dlg.set_secondary_text(Some(&body));
-        dlg.add_button("Batal", gtk::ResponseType::Cancel);
-        let go = dlg.add_button("Jalankan", gtk::ResponseType::Accept);
+        dlg.add_button("Cancel", gtk::ResponseType::Cancel);
+        let go = dlg.add_button("Run", gtk::ResponseType::Accept);
         go.style_context().add_class("suggested-action");
         let this = self.clone();
         dlg.connect_response(move |d, resp| {
@@ -82,7 +82,7 @@ impl App {
         let dlg = gtk::Dialog::new();
         dlg.set_transient_for(Some(&self.win));
         dlg.set_modal(true);
-        dlg.set_title("Menjalankan perbaikan");
+        dlg.set_title("Running fix");
         dlg.set_resizable(false);
         dlg.set_deletable(false);
         let finished = Rc::new(Cell::new(false));
@@ -102,9 +102,9 @@ impl App {
         spinner.set_size_request(36, 36);
         spinner.start();
         let texts = vbox(4);
-        texts.pack_start(&lbl("Menjalankan perbaikan…", &["progress-title"]), false, false, 0);
-        let status = lbl("Memulai…", &["progress-status"]);
-        status.set_width_chars(40);
+        texts.pack_start(&lbl("Running fix…", &["progress-title"]), false, false, 0);
+        let status = lbl("Starting…", &["progress-status"]);
+        status.set_max_width_chars(40);
         status.set_ellipsize(gtk::pango::EllipsizeMode::End);
         texts.pack_start(&status, false, false, 0);
         content.pack_start(&spinner, false, false, 0);
@@ -123,7 +123,7 @@ impl App {
         let n = steps.len();
         std::thread::spawn(move || {
             for (k, (idx, step)) in steps.into_iter().enumerate() {
-                let _ = tx.send_blocking(TaskEvent::Status(format!("Langkah {}/{}: {}", k + 1, n, step.text)));
+                let _ = tx.send_blocking(TaskEvent::Status(format!("Step {}/{}: {}", k + 1, n, step.text)));
                 let res = step
                     .action
                     .as_ref()
@@ -188,23 +188,23 @@ impl App {
         if all_ok {
             let manual = inc.steps.iter().filter(|s| s.action.is_none()).count();
             let extra = if manual > 0 {
-                format!("\n\nMasih ada {manual} langkah manual yang perlu Anda lakukan.")
+                format!("\n\nThere are still {manual} manual steps remaining.")
             } else {
                 String::new()
             };
             message(
                 &self.win,
                 gtk::MessageType::Info,
-                "Perbaikan selesai",
-                &format!("Semua langkah otomatis berhasil.{extra}"),
+                "Fix completed",
+                &format!("All automated steps succeeded.{extra}"),
             );
             self.start_scan();
         } else if let Some((_, step, Err(e))) = results.iter().find(|(_, _, r)| r.is_err()) {
             message(
                 &self.win,
                 gtk::MessageType::Error,
-                "Perbaikan gagal",
-                &format!("Langkah “{}” gagal:\n{e}", step.text),
+                "Fix failed",
+                &format!("Step “{}” failed:\n{e}", step.text),
             );
         }
     }
@@ -217,8 +217,8 @@ impl App {
             st.push_history(HistoryEntry {
                 ts: now,
                 incident_id: inc.id.clone(),
-                title: format!("{}: ditandai selesai", inc.title),
-                detail: "Ditandai selesai secara manual".into(),
+                title: format!("{}: marked resolved", inc.title),
+                detail: "Marked resolved manually".into(),
                 method: Method::Manual,
                 ok: true,
             });
