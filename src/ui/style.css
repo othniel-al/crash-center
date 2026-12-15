@@ -39,7 +39,7 @@ button.chip.active { background-color: @chipbg@; color: @chipfg@; border-color: 
 /* Tombol */
 button.btn-primary {
   background-image: none; background-color: @accent@; color: #ffffff; border: none; border-radius: 12px;
-  padding: 13px 18px; font-size: 15px; font-weight: bold; box-shadow: none; text-shadow: none;
+  padding: 13px 14px; font-size: 15px; font-weight: bold; box-shadow: none; text-shadow: none;
 }
 button.btn-primary:hover { background-color: @accenthover@; }
 button.btn-primary:disabled { opacity: 0.45; }
@@ -57,14 +57,14 @@ button.btn-small:disabled { opacity: 0.5; }
 
 /* Kartu & lencana */
 .card { background-color: @surface@; border: 1px solid @border@; border-radius: 16px; }
-.metric { padding: 18px 20px; }
+.metric { padding: 16px 18px; }
 .metric-label { font-size: 13px; color: @muted@; }
 .metric-value { font-size: 32px; font-weight: 800; color: @text@; }
 .hero-title { font-size: 20px; font-weight: bold; color: @text@; }
 .hero-text { font-size: 14px; color: @muted@; }
 
-progressbar trough { min-height: 6px; background-color: @track@; border-radius: 3px; border: none; }
-progressbar progress { min-height: 6px; border-radius: 3px; border: none; background-image: none; }
+progressbar trough { min-width: 20px; min-height: 6px; background-color: @track@; border-radius: 3px; border: none; }
+progressbar progress { min-width: 0; min-height: 6px; border-radius: 3px; border: none; background-image: none; }
 progressbar.bar-ok progress { background-color: @accent@; }
 progressbar.bar-bad progress { background-color: @dotcrit@; }
 
@@ -113,4 +113,5 @@ scrolledwindow, viewport { background: transparent; }
 
 button.row-btn { background-image: none; background-color: transparent; border: none; box-shadow: none; padding: 0; }
 button.row-btn:hover .inc-card { border-color: @border2@; }
-.footer { padding: 0 32px 32px 32px; }
+.footer { padding: 0 24px 24px 24px; }
+flowboxchild { padding: 0; background: transparent; outline: none; }

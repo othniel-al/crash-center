@@ -134,22 +134,26 @@ impl App {
         // Metrik
         let h = &r.health;
         let week = now - 7 * 86_400;
-        let m = hbox(16);
-        m.set_margin_top(16);
+        let m = gtk::FlowBox::new();
+        m.set_selection_mode(gtk::SelectionMode::None);
         m.set_homogeneous(true);
-        m.pack_start(
+        m.set_min_children_per_line(2);
+        m.set_max_children_per_line(4);
+        m.set_row_spacing(16);
+        m.set_column_spacing(16);
+        m.set_can_focus(false);
+        m.set_margin_top(16);
+        m.insert(
             &metric(
                 "Crash 7 hari",
                 &r.events_since(week).to_string(),
                 &format!("{} aplikasi berbeda", r.distinct_apps_since(week)),
                 None,
             ),
-            true,
-            true,
-            0,
+            -1,
         );
         let crit = r.critical_count();
-        m.pack_start(
+        m.insert(
             &metric(
                 "Perlu tindakan",
                 &r.open_count().to_string(),
@@ -160,35 +164,25 @@ impl App {
                 },
                 None,
             ),
-            true,
-            true,
-            0,
+            -1,
         );
-        m.pack_start(
+        m.insert(
             &metric(
                 "Disk /",
                 &format!("{}%", h.disk_used_pct),
                 &format!("Sisa {}", format_size(h.disk_free_bytes)),
                 Some((h.disk_used_pct as f64 / 100.0, h.disk_used_pct >= 85)),
             ),
-            true,
-            true,
-            0,
+            -1,
         );
-        m.pack_start(
+        m.insert(
             &metric(
                 "Memori",
                 &format!("{}%", h.mem_used_pct),
-                &format!(
-                    "{} dari {}",
-                    format_size(h.mem_used_bytes),
-                    format_size(h.mem_total_bytes)
-                ),
+                &format!("{} / {}", format_size(h.mem_used_bytes), format_size(h.mem_total_bytes)),
                 Some((h.mem_used_pct as f64 / 100.0, h.mem_used_pct >= 90)),
             ),
-            true,
-            true,
-            0,
+            -1,
         );
         b.pack_start(&m, false, false, 0);
         if h.uptime_secs > 0 {
@@ -384,6 +378,10 @@ impl App {
                 let c = lbl(&a.display(), &["code"]);
                 c.set_halign(gtk::Align::Start);
                 c.set_selectable(true);
+                // perintah panjang harus bisa dipatahkan agar jendela tidak melebar
+                c.set_line_wrap(true);
+                c.set_line_wrap_mode(gtk::pango::WrapMode::Char);
+                c.set_max_width_chars(46);
                 tv.pack_start(&c, false, false, 0);
             }
             row.pack_start(&tv, true, true, 0);
@@ -415,7 +413,6 @@ impl App {
                 f.pack_start(&run, true, true, 0);
             }
             let done_btn = btn("Tandai selesai", &["btn-secondary"]);
-            done_btn.set_size_request(if has_auto { 170 } else { -1 }, -1);
             let (a, inc) = (self.clone(), i.clone());
             done_btn.connect_clicked(move |_| a.mark_done(&inc));
             f.pack_start(&done_btn, !has_auto, !has_auto, 0);

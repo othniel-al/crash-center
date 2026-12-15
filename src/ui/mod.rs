@@ -73,6 +73,17 @@ pub struct App {
     pub hist_box: gtk::Box,
 }
 
+/// Ukuran awal: 1180x740, tetapi tidak melebihi area kerja layar (di luar panel).
+fn default_size() -> (i32, i32) {
+    let work = gtk::gdk::Display::default()
+        .and_then(|d| d.primary_monitor().or_else(|| d.monitor(0)))
+        .map(|m| m.workarea());
+    match work {
+        Some(w) => ((w.width() - 60).clamp(640, 1180), (w.height() - 90).clamp(420, 740)),
+        None => (1100, 680),
+    }
+}
+
 pub fn build(app: &gtk::Application, demo_mode: bool) {
     if let Some(w) = app.active_window() {
         w.present();
@@ -97,7 +108,8 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     theme::apply(&provider, dark);
 
     let win = gtk::ApplicationWindow::new(app);
-    win.set_default_size(1180, 740);
+    let (dw, dh) = default_size();
+    win.set_default_size(dw, dh);
     win.style_context().add_class("cc-window");
     let header = gtk::HeaderBar::new();
     header.set_title(Some("Crash Center"));
@@ -152,7 +164,7 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
 
     let list_pane = vbox(16);
     list_pane.style_context().add_class("list-pane");
-    list_pane.set_size_request(372, -1);
+    list_pane.set_size_request(340, -1);
     let lh = vbox(2);
     lh.pack_start(&lbl("Laporan crash", &["list-title"]), false, false, 0);
     let list_sub = lbl("", &["small-muted"]);
@@ -184,6 +196,7 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     hist_box.style_context().add_class("content");
 
     let stack = gtk::Stack::new();
+    stack.set_homogeneous(true); // ukuran jendela tetap saat berpindah halaman
     stack.add_named(&widgets::scrolled(&summary_box), "summary");
     stack.add_named(&reports, "reports");
     stack.add_named(&widgets::scrolled(&hist_box), "history");
