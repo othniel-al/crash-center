@@ -2,7 +2,7 @@
 # Automated Crash Center installer (from local repo or GitHub Releases).
 set -euo pipefail
 
-REPO="USERNAME/crash-center"
+REPO="othniel-al/crash-center"
 ARCH="amd64"
 
 if [ -f "Cargo.toml" ] && grep -q '^name = "crash-center"' Cargo.toml; then
