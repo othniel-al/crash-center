@@ -171,7 +171,9 @@ fn root_is_readonly_image() -> bool {
 fn parse_root_readonly(mountinfo: &str) -> bool {
     let mut readonly = false;
     for line in mountinfo.lines() {
-        let Some((pre, post)) = line.split_once(" - ") else { continue };
+        let Some((pre, post)) = line.split_once(" - ") else { 
+            continue;
+        };
         let f: Vec<&str> = pre.split_whitespace().collect();
         if f.len() < 6 || f[4] != "/" {
             continue;
