@@ -160,6 +160,30 @@ fn disk_usage() -> (u8, u64) {
     (pct.min(100) as u8, avail)
 }
 
+/// True bila "/" berupa image read-only (squashfs/iso9660/erofs/udf atau dipasang `ro`).
+/// Pada kasus itu statvfs selalu melaporkan 100% terisi & 0 byte kosong, jadi bukan "disk penuh".
+fn root_is_readonly_image() -> bool {
+    std::fs::read_to_string("/proc/self/mountinfo")
+        .map(|t| parse_root_readonly(&t))
+        .unwrap_or(false)
+}
+
+fn parse_root_readonly(mountinfo: &str) -> bool {
+    let mut readonly = false;
+    for line in mountinfo.lines() {
+        let Some((pre, post)) = line.split_once(" - ") else { continue };
+        let f: Vec<&str> = pre.split_whitespace().collect();
+        if f.len() < 6 || f[4] != "/" {
+            continue;
+        }
+        let fstype = post.split_whitespace().next().unwrap_or("");
+        let ro = f[5].split(',').any(|o| o == "ro");
+        // entri "/" terakhir adalah yang berlaku (mis. overlay di atas squashfs)
+        readonly = ro || matches!(fstype, "squashfs" | "iso9660" | "erofs" | "udf");
+    }
+    readonly
+}
+
 #[derive(Default)]
 struct Agg {
     count: u32,
@@ -355,7 +379,8 @@ pub fn scan(state: &State) -> Report {
 
     // 5) Disk
     let (disk_pct, disk_free) = disk_usage();
-    if disk_pct >= 80 {
+    let disk_readonly = root_is_readonly_image();
+    if disk_pct >= 80 && !disk_readonly {
         let week = now / (7 * DAY) * (7 * DAY);
         let (cause, steps) = kb::disk(disk_pct);
         let sev = if disk_pct >= 90 {
@@ -415,6 +440,7 @@ pub fn scan(state: &State) -> Report {
     let health = Health {
         disk_used_pct: disk_pct,
         disk_free_bytes: disk_free,
+        disk_readonly,
         mem_used_pct: (mem_used * 100).checked_div(mem_total).unwrap_or(0) as u8,
         mem_used_bytes: mem_used,
         mem_total_bytes: mem_total,
@@ -572,5 +598,16 @@ mod tests {
         let ids: Vec<_> = r.incidents.iter().map(|i| (i.id.as_str(), i.resolved)).collect();
         assert_eq!(ids, vec![("disk:root", false), ("crash:b", false), ("crash:a", true)]);
         assert_eq!(r.open_count(), 2);
+    }
+
+    #[test]
+    fn readonly_root_detection() {
+        let live = "20 1 7:0 / / ro,relatime shared:1 - squashfs /dev/loop0 ro\n";
+        assert!(parse_root_readonly(live));
+        let ext4 = "25 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw\n";
+        assert!(!parse_root_readonly(ext4));
+        // overlay rw di atas squashfs → entri terakhir menang
+        let both = format!("{live}30 20 0:25 / / rw,relatime - overlay overlay rw\n");
+        assert!(!parse_root_readonly(&both));
     }
 }

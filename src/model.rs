@@ -62,6 +62,8 @@ pub struct Incident {
 pub struct Health {
     pub disk_used_pct: u8,
     pub disk_free_bytes: u64,
+    /// "/" adalah image read-only (live ISO/squashfs) — penuh 100% itu normal.
+    pub disk_readonly: bool,
     pub mem_used_pct: u8,
     pub mem_used_bytes: u64,
     pub mem_total_bytes: u64,

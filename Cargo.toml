@@ -1,6 +1,6 @@
 [package]
 name = "crash-center"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.76"
 description = "Crash & system health center for Ubuntu XFCE: health summary, crash reports, remediation guide, and fix history"

@@ -119,6 +119,14 @@ button.row-btn:hover .inc-card { border-color: @border2@; }
 .footer { padding: 12px 24px 20px 24px; }
 flowboxchild { padding: 0; background: transparent; outline: none; }
 
+/* Sidebar: pegangan geser & mode ikon saja */
+paned.side-paned > separator { min-width: 6px; background-image: none; background-color: transparent; border: none; box-shadow: none; }
+paned.side-paned > separator:hover { background-color: @accentbg@; }
+.sidebar.rail { padding: 16px 8px; }
+.sidebar.rail button.nav-item { padding: 10px 0; }
+.sidebar.rail .status-card { padding: 10px 6px; }
+.sidebar.rail .nav-badge { padding: 0 5px; font-size: 10px; }
+
 /* Mode jendela sempit (< 760px) */
 window.cc-window.compact .content { padding: 16px; }
 window.cc-window.compact .list-pane { padding: 16px 14px; border-right: none; }

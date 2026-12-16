@@ -17,6 +17,8 @@ pub struct State {
     /// id insiden → waktu ditandai selesai
     pub resolved: HashMap<String, i64>,
     pub history: Vec<HistoryEntry>,
+    /// Lebar sidebar terakhir (px); nilai kecil = mode ikon saja.
+    pub sidebar_width: Option<i32>,
 }
 
 pub fn state_path() -> PathBuf {

@@ -17,6 +17,13 @@ use std::rc::Rc;
 use widgets::{btn, dot, flow, hbox, icon, lbl, vbox, Icon};
 
 const COMPACT_WIDTH: i32 = 760;
+/// Lebar sidebar: penuh (default), hanya ikon, batas atas, dan ambang pindah ke mode ikon.
+const SIDEBAR_FULL: i32 = 220;
+const SIDEBAR_RAIL: i32 = 64;
+const SIDEBAR_MAX: i32 = 340;
+const SIDEBAR_SNAP: i32 = 140;
+/// Jendela lebih sempit dari ini → sidebar otomatis jadi ikon saja.
+const AUTO_RAIL_WIDTH: i32 = 960;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -61,6 +68,16 @@ pub struct App {
     pub done_steps: RefCell<HashSet<(String, usize)>>,
 
     pub sidebar: gtk::Box,
+    pub root: gtk::Paned,
+    pub side_card: gtk::Box,
+    pub side_status_row: gtk::Box,
+    pub side_toggle: gtk::Button,
+    /// (tombol, baris isi, label) tiap item sidebar — untuk mode ikon saja.
+    pub side_items: Vec<(gtk::Button, gtk::Box, gtk::Label)>,
+    pub rail: Cell<bool>,
+    pub last_full_w: Cell<i32>,
+    pub auto_collapsed: Cell<bool>,
+    pub snap_gen: Cell<u32>,
     pub top_nav: gtk::FlowBox,
     pub stack: gtk::Stack,
     pub nav: Vec<(Page, gtk::Button)>,
@@ -94,7 +111,7 @@ fn default_size() -> (i32, i32) {
     }
 }
 
-fn make_nav_button(text: &str, ic: Icon, badge: Option<&gtk::Label>) -> gtk::Button {
+fn make_nav_button(text: &str, ic: Icon, badge: Option<&gtk::Label>) -> (gtk::Button, gtk::Box, gtk::Label) {
     let b = btn("", &["nav-item"]);
     if let Some(ch) = b.child() {
         b.remove(&ch);
@@ -109,7 +126,7 @@ fn make_nav_button(text: &str, ic: Icon, badge: Option<&gtk::Label>) -> gtk::But
         row.pack_end(bg, false, false, 0);
     }
     b.add(&row);
-    b
+    (b, row, t)
 }
 
 pub fn build(app: &gtk::Application, demo_mode: bool) {
@@ -151,10 +168,16 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     // ---- Sidebar & Top Nav ----
     let sidebar = vbox(4);
     sidebar.style_context().add_class("sidebar");
-    sidebar.set_size_request(200, -1);
+    sidebar.set_size_request(SIDEBAR_RAIL, -1);
 
     let top_nav = flow(4, 4, 2, 4);
     top_nav.style_context().add_class("top-nav");
+
+    let mut side_items: Vec<(gtk::Button, gtk::Box, gtk::Label)> = Vec::new();
+    let (side_toggle, tg_row, tg_lbl) = make_nav_button("Collapse menu", Icon::Menu, None);
+    side_toggle.set_margin_bottom(8);
+    sidebar.pack_start(&side_toggle, false, false, 0);
+    side_items.push((side_toggle.clone(), tg_row, tg_lbl));
 
     let nav_badge = lbl("0", &["nav-badge"]);
     let top_nav_badge = lbl("0", &["nav-badge"]);
@@ -165,11 +188,13 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
         (Page::Actions, "Action needed", "Actions", Icon::Checklist),
         (Page::History, "Fix history", "History", Icon::Clock),
     ] {
-        let side_btn = make_nav_button(text, ic, if page == Page::Actions { Some(&nav_badge) } else { None });
+        let (side_btn, side_row, side_lbl) =
+            make_nav_button(text, ic, if page == Page::Actions { Some(&nav_badge) } else { None });
         sidebar.pack_start(&side_btn, false, false, 0);
+        side_items.push((side_btn.clone(), side_row, side_lbl));
         nav.push((page, side_btn));
 
-        let top_btn = make_nav_button(
+        let (top_btn, _, _) = make_nav_button(
             short_text,
             ic,
             if page == Page::Actions {
@@ -254,9 +279,14 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     main_vbox.pack_start(&top_nav, false, false, 0);
     main_vbox.pack_start(&stack, true, true, 0);
 
-    let root = hbox(0);
-    root.pack_start(&sidebar, false, false, 0);
-    root.pack_start(&main_vbox, true, true, 0);
+    // Sidebar dipisah dari konten dengan Paned: bisa digeser, dan jadi ikon saja bila sempit.
+    let saved_w = st.sidebar_width.unwrap_or(SIDEBAR_FULL).clamp(SIDEBAR_RAIL, SIDEBAR_MAX);
+    let root = gtk::Paned::new(gtk::Orientation::Horizontal);
+    root.style_context().add_class("side-paned");
+    root.set_wide_handle(true);
+    root.pack1(&sidebar, false, false);
+    root.pack2(&main_vbox, true, false);
+    root.set_position(saved_w);
     win.add(&root);
 
     let initial_compact = dw < COMPACT_WIDTH;
@@ -279,6 +309,15 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
         building: Cell::new(false),
         done_steps: RefCell::new(HashSet::new()),
         sidebar,
+        root,
+        side_card: card,
+        side_status_row: tr,
+        side_toggle,
+        side_items,
+        rail: Cell::new(saved_w < SIDEBAR_SNAP),
+        last_full_w: Cell::new(if saved_w >= SIDEBAR_SNAP { saved_w } else { SIDEBAR_FULL }),
+        auto_collapsed: Cell::new(false),
+        snap_gen: Cell::new(0),
         top_nav,
         stack,
         nav,
@@ -307,6 +346,54 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     {
         let a = this.clone();
         this.theme_btn.connect_clicked(move |_| a.toggle_theme());
+    }
+    {
+        // Tombol menu: ciutkan ke ikon saja / lebarkan kembali.
+        let a = this.clone();
+        this.side_toggle.connect_clicked(move |_| {
+            a.auto_collapsed.set(false);
+            let target = if a.rail.get() { a.last_full_w.get() } else { SIDEBAR_RAIL };
+            a.root.set_position(target);
+        });
+    }
+    {
+        // Saat pegangan digeser: label tampil/hilang, lalu snap & simpan setelah berhenti.
+        let a = this.clone();
+        this.root.connect_notify_local(Some("position"), move |p, _| {
+            let pos = p.position();
+            if pos > SIDEBAR_MAX {
+                p.set_position(SIDEBAR_MAX);
+                return;
+            }
+            if pos < SIDEBAR_RAIL || a.compact.get() {
+                return;
+            }
+            let rail = pos < SIDEBAR_SNAP;
+            if rail != a.rail.get() {
+                a.rail.set(rail);
+                a.apply_sidebar_state();
+            }
+            let gen = a.snap_gen.get().wrapping_add(1);
+            a.snap_gen.set(gen);
+            let a2 = a.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(250), move || {
+                if a2.snap_gen.get() != gen || a2.compact.get() {
+                    return;
+                }
+                let pos = a2.root.position();
+                if pos < SIDEBAR_SNAP && pos != SIDEBAR_RAIL {
+                    a2.root.set_position(SIDEBAR_RAIL);
+                    return;
+                }
+                if pos >= SIDEBAR_SNAP {
+                    a2.last_full_w.set(pos);
+                }
+                if a2.state.borrow().sidebar_width != Some(pos) {
+                    a2.state.borrow_mut().sidebar_width = Some(pos);
+                    a2.persist();
+                }
+            });
+        });
     }
     {
         let a = this.clone();
@@ -354,6 +441,19 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
                 let a2 = a.clone();
                 glib::idle_add_local_once(move || a2.apply_responsive_layout());
             }
+            // Jendela agak sempit → sidebar otomatis jadi ikon; kembali lebar saat jendela dilebarkan.
+            let narrow = !compact && alloc.width() < AUTO_RAIL_WIDTH;
+            if narrow && !a.rail.get() && !a.auto_collapsed.get() {
+                a.auto_collapsed.set(true);
+                let a2 = a.clone();
+                glib::idle_add_local_once(move || a2.root.set_position(SIDEBAR_RAIL));
+            } else if !narrow && !compact && a.auto_collapsed.get() {
+                a.auto_collapsed.set(false);
+                if a.rail.get() {
+                    let a2 = a.clone();
+                    glib::idle_add_local_once(move || a2.root.set_position(a2.last_full_w.get()));
+                }
+            }
         });
     }
     {
@@ -371,12 +471,46 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     this.update_theme_button();
     win.show_all();
     this.apply_responsive_layout();
+    this.apply_sidebar_state();
     this.goto(Page::Summary);
     this.refresh_all();
     this.start_scan();
 }
 
 impl App {
+    /// Mode ikon saja (rail) vs sidebar penuh: sembunyikan label, tengahkan ikon, beri tooltip.
+    pub fn apply_sidebar_state(&self) {
+        let rail = self.rail.get();
+        let ctx = self.sidebar.style_context();
+        if rail {
+            ctx.add_class("rail");
+        } else {
+            ctx.remove_class("rail");
+        }
+        let align = if rail { gtk::Align::Center } else { gtk::Align::Fill };
+        for (b, row, l) in &self.side_items {
+            l.set_visible(!rail);
+            row.set_halign(align);
+            let tip = l.text();
+            b.set_tooltip_text(if rail { Some(tip.as_str()) } else { None });
+        }
+        self.side_toggle
+            .set_tooltip_text(if rail { Some("Expand menu") } else { None });
+        self.side_title.set_visible(!rail);
+        self.side_sub.set_visible(!rail);
+        self.side_status_row.set_halign(align);
+        self.update_side_tooltip();
+    }
+
+    fn update_side_tooltip(&self) {
+        if self.rail.get() {
+            let tip = format!("{}\n{}", self.side_title.text(), self.side_sub.text());
+            self.side_card.set_tooltip_text(Some(&tip));
+        } else {
+            self.side_card.set_tooltip_text(None);
+        }
+    }
+
     pub fn apply_responsive_layout(&self) {
         let compact = self.compact.get();
         let ctx = self.win.style_context();
@@ -388,6 +522,11 @@ impl App {
         } else {
             ctx.remove_class("compact");
             self.sidebar.show();
+            self.apply_sidebar_state();
+            // Kembalikan lebar sidebar yang diingat (posisi Paned bisa bergeser saat disembunyikan).
+            let w = if self.rail.get() { SIDEBAR_RAIL } else { self.last_full_w.get() };
+            let root = self.root.clone();
+            glib::idle_add_local_once(move || root.set_position(w));
             self.top_nav.hide();
             self.list_pane.set_size_request(220, -1);
         }
@@ -485,6 +624,7 @@ impl App {
         } else {
             format!("Last scanned {}", crash_center::fmt::format_ts(sub).to_lowercase())
         });
+        self.update_side_tooltip();
         self.build_summary();
         self.rebuild_list();
         self.build_history();

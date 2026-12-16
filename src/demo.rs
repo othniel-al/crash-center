@@ -100,6 +100,7 @@ pub fn report(now: i64, state: &State) -> Report {
     let health = Health {
         disk_used_pct: 87,
         disk_free_bytes: 12_400_000_000,
+        disk_readonly: false,
         mem_used_pct: 61,
         mem_used_bytes: 9_700_000_000,
         mem_total_bytes: 16_000_000_000,

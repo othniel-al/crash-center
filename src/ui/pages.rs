@@ -177,15 +177,17 @@ impl App {
             ),
             -1,
         );
-        m.insert(
-            &metric(
+        let disk_card = if h.disk_readonly {
+            metric("Disk /", "Read-only", "System image (live/squashfs), not counted", None)
+        } else {
+            metric(
                 "Disk /",
                 &format!("{}%", h.disk_used_pct),
                 &format!("{} free", format_size(h.disk_free_bytes)),
                 Some((h.disk_used_pct as f64 / 100.0, h.disk_used_pct >= 85)),
-            ),
-            -1,
-        );
+            )
+        };
+        m.insert(&disk_card, -1);
         m.insert(
             &metric(
                 "Memory",

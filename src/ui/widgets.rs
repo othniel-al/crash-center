@@ -90,6 +90,7 @@ pub enum Icon {
     Checklist,
     Clock,
     Chevron,
+    Menu,
 }
 
 /// Ikon digambar dengan Cairo memakai warna teks widget (mengikuti tema).
@@ -160,6 +161,14 @@ pub fn icon(kind: Icon, size: i32) -> gtk::DrawingArea {
                 cr.line_to(b.0, b.1);
                 cr.line_to(c2.0, c2.1);
                 let _ = cr.stroke();
+            }
+            Icon::Menu => {
+                for y in [6.0, 12.0, 18.0] {
+                    let (a, b) = (p(4.0, y), p(20.0, y));
+                    cr.move_to(a.0, a.1);
+                    cr.line_to(b.0, b.1);
+                    let _ = cr.stroke();
+                }
             }
             Icon::Chevron => {
                 let (a, b, c2) = (p(9.0, 6.0), p(15.0, 12.0), p(9.0, 18.0));
