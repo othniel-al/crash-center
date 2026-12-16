@@ -356,9 +356,9 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
         this.side_toggle.connect_clicked(move |_| {
             a.auto_collapsed.set(false);
             let target = if a.rail.get() {
-                a.last_full_w.get() 
-            } else { 
-                SIDEBAR_RAIL 
+                a.last_full_w.get()
+            } else {
+                SIDEBAR_RAIL
             };
             a.root.set_position(target);
         });
@@ -532,9 +532,9 @@ impl App {
             self.apply_sidebar_state();
             // Kembalikan lebar sidebar yang diingat (posisi Paned bisa bergeser saat disembunyikan).
             let w = if self.rail.get() {
-                SIDEBAR_RAIL 
+                SIDEBAR_RAIL
             } else {
-                self.last_full_w.get() 
+                self.last_full_w.get()
             };
             let root = self.root.clone();
             glib::idle_add_local_once(move || root.set_position(w));
