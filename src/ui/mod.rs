@@ -280,7 +280,10 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
     main_vbox.pack_start(&stack, true, true, 0);
 
     // Sidebar dipisah dari konten dengan Paned: bisa digeser, dan jadi ikon saja bila sempit.
-    let saved_w = st.sidebar_width.unwrap_or(SIDEBAR_FULL).clamp(SIDEBAR_RAIL, SIDEBAR_MAX);
+    let saved_w = st
+        .sidebar_width
+        .unwrap_or(SIDEBAR_FULL)
+        .clamp(SIDEBAR_RAIL, SIDEBAR_MAX);
     let root = gtk::Paned::new(gtk::Orientation::Horizontal);
     root.style_context().add_class("side-paned");
     root.set_wide_handle(true);
@@ -352,7 +355,11 @@ pub fn build(app: &gtk::Application, demo_mode: bool) {
         let a = this.clone();
         this.side_toggle.connect_clicked(move |_| {
             a.auto_collapsed.set(false);
-            let target = if a.rail.get() { a.last_full_w.get() } else { SIDEBAR_RAIL };
+            let target = if a.rail.get() {
+                a.last_full_w.get() 
+            } else { 
+                SIDEBAR_RAIL 
+            };
             a.root.set_position(target);
         });
     }
@@ -524,7 +531,11 @@ impl App {
             self.sidebar.show();
             self.apply_sidebar_state();
             // Kembalikan lebar sidebar yang diingat (posisi Paned bisa bergeser saat disembunyikan).
-            let w = if self.rail.get() { SIDEBAR_RAIL } else { self.last_full_w.get() };
+            let w = if self.rail.get() {
+                SIDEBAR_RAIL 
+            } else {
+                self.last_full_w.get() 
+            };
             let root = self.root.clone();
             glib::idle_add_local_once(move || root.set_position(w));
             self.top_nav.hide();
